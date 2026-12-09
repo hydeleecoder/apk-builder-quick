@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원클릭 커스텀 앱 & 웹 실행기 APK 빌더 (Edge Launcher APK Generator)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">커스텀 실행기 APK 빌더</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">특정 앱 실행 또는 삼성 인터넷 웹페이지 바로가기 APK 생성</p>
+                </div>
+            </div>
+
+            <button id="btnOpenInstallHelp" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 shrink-0">
+                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>설치 및 엣지패널 등록법</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 샌드박스 미리보기 환경 감지 안내 배너 -->
+    <div id="iframeNoticeBanner" class="hidden bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/70">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+            <span class="text-base shrink-0 mt-0.5">⚠️</span>
+            <p class="leading-relaxed">
+                <strong>현재 미리보기(iframe) 화면입니다:</strong> 브라우저 보안 정책상 이 미리보기 창에서는 파일 다운로드가 차단됩니다. 이 HTML 파일을 저장해 브라우저에서 직접 열거나 <strong>GitHub Pages</strong>에 업로드해 접속하시면 정상적으로 APK가 다운로드됩니다.
+            </p>
+        </div>
+    </div>
+
+    <!-- 메인 빌더 컨테이너 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 좌측 7컬럼: 3단계 APK 설정 폼 -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- STEP 1: 실행 대상 선택 (앱 실행 vs 삼성 인터넷 웹페이지) -->
+            <section class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                        <h2 class="text-base font-bold">실행할 대상 선택</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">앱 또는 웹페이지</span>
+                </div>
+
+                <!-- 모드 전환 탭 -->
+                <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
+                    <button id="tabModeApp" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm">
+                        📱 설치된 앱 실행
+                    </button>
+                    <button id="tabModeUrl" type="button" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                        🌐 웹페이지 띄우기 (삼성 인터넷)
+                    </button>
+                </div>
+
+                <!-- [모드 A] 설치된 앱 실행 패널 -->
+                <div id="panelModeApp" class="space-y-4">
+                    <div class="relative">
+                        <input id="inputAppSearch" type="text" placeholder="자주 쓰는 앱 검색 (예: 카카오톡, 유튜브, 토스, 네이버...)"
+                            class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+
+                    <div id="popularAppsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="inputTargetPackage" class="text-xs font-semibold text-slate-600 dark:text-slate-300">대상 앱 패키지명 (직접 입력 가능)</label>
+                            <button id="btnFindPkgHelp" type="button" class="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">
+                                내 앱 패키지명 찾는 법?
+                            </button>
+                        </div>
+                        <input id="inputTargetPackage" type="text" value="com.kakao.talk" placeholder="예: com.kakao.talk"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- [모드 B] 삼성 인터넷 특정 웹페이지 열기 패널 -->
+                <div id="panelModeUrl" class="hidden space-y-4">
+                    <div class="space-y-1.5">
+                        <label for="inputTargetUrl" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            열고 싶은 웹페이지 주소 (URL)
+                        </label>
+                        <input id="inputTargetUrl" type="url" value="https://m.naver.com" placeholder="https://example.com"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <!-- 자주 쓰는 사이트 빠른 선택 -->
+                    <div class="space-y-1.5">
+                        <span class="block text-xs text-slate-500 dark:text-slate-400">자주 쓰는 웹페이지 프리셋:</span>
+                        <div id="popularSitesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 브라우저 지정 선택 -->
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                        <label for="selectBrowserPkg" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            실행할 브라우저 앱 지정
+                        </label>
+                        <select id="selectBrowserPkg" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="com.sec.android.app.sbrowser">삼성 인터넷 (com.sec.android.app.sbrowser) - 권장</option>
+                            <option value="com.sec.android.app.sbrowser.beta">삼성 인터넷 베타 (com.sec.android.app.sbrowser.beta)</option>
+                            <option value="com.android.chrome">구글 크롬 (com.android.chrome)</option>
+                            <option value="">시스템 기본 브라우저로 열기 (패키지 미지정)</option>
+                        </select>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            내부적으로 <code class="font-mono text-blue-600 dark:text-blue-400">ACTION_VIEW</code> 인텐트에 URL과 삼성 인터넷 패키지를 지정하여 즉시 호출합니다.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 2: 아이콘 및 앱 이름 설정 -->
+            <section class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                        <h2 class="text-base font-bold">아이콘 및 표시 이름 꾸미기</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">엣지패널에 표시될 모양</span>
+                </div>
+
+                <!-- 앱 이름 입력 + 빠른 기호 버튼 -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="inputAppLabel" class="text-xs font-semibold text-slate-600 dark:text-slate-300">앱 이름 (엣지패널 아이콘 아래 라벨)</label>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-slate-400 mr-1">간편 라벨:</span>
+                            <button type="button" data-quick-label="•" class="quick-label-btn px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">•</button>
+                            <button type="button" data-quick-label="••" class="quick-label-btn px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">••</button>
+                            <button type="button" data-quick-label="1" class="quick-label-btn px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">1</button>
+                            <button type="button" data-quick-label="ㅤ" class="quick-label-btn px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs">공백</button>
+                        </div>
+                    </div>
+                    <input id="inputAppLabel" type="text" value="•" maxlength="20" placeholder="원하는 이름을 입력하세요"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- 아이콘 소스 선택 -->
+                <div class="space-y-3 pt-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">아이콘 이미지 선택</span>
+                        <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span>내 사진 / 아이콘 파일 업로드</span>
+                            <input id="inputIconFile" type="file" accept="image/*" class="hidden">
+                        </label>
+                    </div>
+
+                    <div id="uploadedImageBar" class="hidden items-center justify-between px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs">
+                        <span class="text-emerald-800 dark:text-emerald-200 font-medium truncate">사용자 업로드 이미지가 적용되었습니다.</span>
+                        <button id="btnClearUploadedImage" type="button" class="text-emerald-700 dark:text-emerald-300 font-bold hover:underline shrink-0 ml-2">
+                            기본 이모지로 복귀
+                        </button>
+                    </div>
+
+                    <div id="emojiGrid" class="grid grid-cols-6 sm:grid-cols-8 gap-2">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                        <div>
+                            <span class="block text-xs text-slate-500 dark:text-slate-400 mb-1.5">배경 색상</span>
+                            <div id="bgColorGrid" class="flex flex-wrap gap-2">
+                                <!-- JS 렌더링 -->
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
+                                <span>아이콘 크기 / 여백</span>
+                                <span id="scaleValueLabel">72%</span>
+                            </div>
+                            <input id="inputIconScale" type="range" min="45" max="100" value="72" class="w-full accent-blue-600 cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 3: 고유 슬롯 번호 & APK 다운로드 -->
+            <section class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+                        <h2 class="text-base font-bold">APK 생성 및 다운로드</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">여러 개 중복 설치 가능</span>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="selectSlotId" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        실행기 슬롯 ID 선택 (다른 번호를 고르면 폰에 여러 개를 동시에 설치할 수 있습니다)
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <select id="selectSlotId" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="slot1">슬롯 1 (com.edgelauncher.custom.slot1)</option>
+                            <option value="slot2">슬롯 2 (com.edgelauncher.custom.slot2)</option>
+                            <option value="slot3">슬롯 3 (com.edgelauncher.custom.slot3)</option>
+                            <option value="slot4">슬롯 4 (com.edgelauncher.custom.slot4)</option>
+                            <option value="slot5">슬롯 5 (com.edgelauncher.custom.slot5)</option>
+                            <option value="slot6">슬롯 6 (com.edgelauncher.custom.slot6)</option>
+                            <option value="slot7">슬롯 7 (com.edgelauncher.custom.slot7)</option>
+                            <option value="slot8">슬롯 8 (com.edgelauncher.custom.slot8)</option>
+                            <option value="custom_ts">새 고유 ID 자동 생성 (무제한 추가 설치)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="btnBuildAndDownloadApk" type="button"
+                    class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2.5 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>커스텀 실행기 APK 생성 및 다운로드</span>
+                </button>
+
+                <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 leading-relaxed">
+                    브라우저 내부에서 실제 안드로이드 실행 바이트코드(<code class="font-mono">classes.dex</code>), 바이너리 매니페스트, RSA 서명 블록을 즉시 조립하여 다운로드합니다. (서버 전송 없음)
+                </p>
+            </section>
+
+        </div>
+
+        <!-- 우측 5컬럼: 실시간 아이콘 & 갤럭시 엣지패널 미리보기 -->
+        <aside class="lg:col-span-5 flex flex-col items-center">
+            <div class="w-full max-w-[340px] sticky top-20 space-y-4">
+
+                <!-- 1. 실제 APK 내부에 들어갈 192x192 고해상도 아이콘 캔버스 미리보기 -->
+                <div class="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                    <div class="relative shrink-0">
+                        <canvas id="iconCanvas" width="192" height="192" class="w-16 h-16 rounded-[20px] shadow-md border border-slate-200/60 dark:border-slate-700"></canvas>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <span id="previewModeBadge" class="inline-block px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 text-[10px] font-bold mb-1">앱 실행 모드 미리보기</span>
+                        <p id="previewAppLabelText" class="text-base font-bold truncate">•</p>
+                        <p id="previewTargetPkgText" class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">→ com.kakao.talk</p>
+                    </div>
+                </div>
+
+                <!-- 2. 갤럭시 엣지패널 실착 시뮬레이터 -->
+                <div class="relative w-full h-[460px] rounded-[38px] bg-slate-900 p-3 shadow-2xl border-4 border-slate-800 overflow-hidden select-none">
+                    <div class="relative w-full h-full rounded-[28px] bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 overflow-hidden flex flex-col justify-between p-5 text-white">
+
+                        <div class="flex items-center justify-between text-[11px] font-medium text-white/75">
+                            <span>11:10</span>
+                            <div class="w-3 h-3 rounded-full bg-black border border-slate-700"></div>
+                            <span>5G · 100%</span>
+                        </div>
+
+                        <div class="my-auto pr-28 text-left space-y-1.5">
+                            <p class="text-xs font-semibold text-blue-300">Galaxy Edge Panel</p>
+                            <p class="text-sm font-bold leading-snug text-white/95">엣지패널에 등록된 모습</p>
+                            <p class="text-[11px] text-white/60 leading-relaxed">
+                                다운로드한 APK를 설치한 뒤 엣지패널 편집에서 추가하면 오른쪽처럼 표시됩니다.
+                            </p>
+                        </div>
+
+                        <div class="absolute top-8 bottom-8 right-2 w-[144px] rounded-[26px] bg-slate-950/85 backdrop-blur-xl border border-white/20 shadow-2xl p-3 flex flex-col justify-between">
+                            <div class="text-center pb-2 border-b border-white/10">
+                                <span class="text-[10px] font-semibold text-white/75">Apps 엣지</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-x-2 gap-y-4 my-auto py-2">
+                                <div class="flex flex-col items-center gap-1.5">
+                                    <div class="relative">
+                                        <img id="edgePreviewIconImg" src="" alt="커스텀 아이콘" class="w-12 h-12 rounded-[16px] shadow-lg ring-2 ring-blue-400">
+                                        <span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-blue-600 text-[9px] font-bold text-white shadow">NEW</span>
+                                    </div>
+                                    <span id="edgePreviewLabel" class="text-[11px] font-semibold text-white truncate max-w-[56px]">•</span>
+                                </div>
+
+                                <div class="flex flex-col items-center gap-1.5 opacity-60">
+                                    <div class="w-12 h-12 rounded-[16px] bg-emerald-600 flex items-center justify-center text-lg">📞</div>
+                                    <span class="text-[10px] text-white/80">전화</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1.5 opacity-60">
+                                    <div class="w-12 h-12 rounded-[16px] bg-amber-500 flex items-center justify-center text-lg">🌐</div>
+                                    <span class="text-[10px] text-white/80">인터넷</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1.5 opacity-60">
+                                    <div class="w-12 h-12 rounded-[16px] bg-rose-500 flex items-center justify-center text-lg">📷</div>
+                                    <span class="text-[10px] text-white/80">카메라</span>
+                                </div>
+                            </div>
+
+                            <div class="pt-2 border-t border-white/10 text-center">
+                                <span class="text-[10px] text-white/50">편집</span>
+                            </div>
+                        </div>
+
+                        <div class="h-1 w-24 mx-auto rounded-full bg-white/30"></div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+    </main>
+
+    <!-- 설치 및 엣지패널 등록 방법 안내 모달 -->
+    <div id="installHelpModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">다운로드한 APK 설치 및 엣지패널 등록법</h3>
+                <button id="btnCloseInstallHelp" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <ol class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed list-decimal list-inside">
+                <li class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                    <strong>APK 다운로드:</strong> GitHub Pages 또는 저장된 HTML 파일을 스마트폰 브라우저(삼성 인터넷/크롬)에서 연 뒤 <strong>[커스텀 실행기 APK 생성 및 다운로드]</strong> 버튼을 누릅니다.
+                </li>
+                <li class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                    <strong>APK 설치:</strong> 다운로드 알림을 누르거나 삼성 <strong>[내 파일] → [다운로드]</strong> 폴더에서 방금 받은 <code class="font-mono text-blue-600 dark:text-blue-400">.apk</code> 파일을 터치해 설치합니다.
+                    <br><span class="text-xs text-slate-400">※ Play 프로텍트 안내가 뜨면 '세부정보 → 무시하고 설치'를 누르면 됩니다.</span>
+                </li>
+                <li class="p-3 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60">
+                    <strong>갤럭시 엣지패널에 추가:</strong> 화면 우측 상단 엣지 핸들을 밀어 연 뒤 하단 <strong>[편집(연필)]</strong>을 누르고, 앱 목록에서 방금 만든 커스텀 아이콘을 찾아 엣지패널로 드래그하면 끝입니다!
+                </li>
+            </ol>
+            <div class="flex justify-end pt-1">
+                <button id="btnConfirmInstallHelp" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 패키지명 찾는 법 안내 모달 -->
+    <div id="pkgHelpModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold">원하는 앱의 패키지명 확인하는 방법</h3>
+                <button id="btnClosePkgHelp" type="button" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p><strong>방법 1 (구글 플레이스토어 공유):</strong> Play 스토어에서 원하는 앱 페이지 우측 상단 <code class="font-mono">⋮ → 공유 → 링크 복사</code>를 하면 URL 끝에 <code class="font-mono text-blue-600 dark:text-blue-400">?id=com.example.app</code> 형태로 패키지명이 적혀 있습니다.</p>
+                <p><strong>방법 2 (갤럭시 설정):</strong> 스마트폰 <code class="font-mono">설정 → 애플리케이션 → 앱 선택 → 맨 아래 앱 상세정보</code>에서 패키지명을 확인할 수 있습니다.</p>
+            </div>
+            <div class="flex justify-end">
+                <button id="btnConfirmPkgHelp" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 메시지 -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
+        <div id="toastMessage" class="px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md">
+            알림
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. UI 프리셋 및 앱 상태 정의
+        // =========================================================================
+        const POPULAR_APPS = [
+            { name: '카카오톡', pkg: 'com.kakao.talk', emoji: '💬' },
+            { name: '유튜브', pkg: 'com.google.android.youtube', emoji: '🎬' },
+            { name: '네이버 지도', pkg: 'com.nhn.android.nmap', emoji: '🗺️' },
+            { name: '네이버', pkg: 'com.nhn.android.search', emoji: '🟢' },
+            { name: '인스타그램', pkg: 'com.instagram.android', emoji: '📸' },
+            { name: '토스', pkg: 'viva.republica.toss', emoji: '💳' },
+            { name: '당근', pkg: 'com.towneers.www', emoji: '🥕' },
+            { name: '쿠팡', pkg: 'com.coupang.mobile', emoji: '📦' },
+            { name: '배달의민족', pkg: 'com.sampleapp', emoji: '🛵' },
+            { name: '크롬 브라우저', pkg: 'com.android.chrome', emoji: '🌐' },
+            { name: '삼성 인터넷', pkg: 'com.sec.android.app.sbrowser', emoji: '🧭' },
+            { name: '삼성 노트', pkg: 'com.samsung.android.app.notes', emoji: '📝' },
+            { name: '갤러리', pkg: 'com.sec.android.gallery3d', emoji: '🖼️' },
+            { name: '카메라', pkg: 'com.sec.android.app.camera', emoji: '📷' },
+            { name: '전화', pkg: 'com.samsung.android.dialer', emoji: '📞' }
+        ];
+
+        const POPULAR_SITES = [
+            { name: '네이버', url: 'https://m.naver.com', emoji: '🟢' },
+            { name: '구글', url: 'https://www.google.com', emoji: '🔍' },
+            { name: '유튜브 웹', url: 'https://m.youtube.com', emoji: '▶️' },
+            { name: 'ChatGPT', url: 'https://chatgpt.com', emoji: '🤖' },
+            { name: '다음', url: 'https://m.daum.net', emoji: '🌐' },
+            { name: '나무위키', url: 'https://namu.wiki', emoji: '📚' }
+        ];
+
+        const EMOJI_PRESETS = [
+            '⚡', '🌐', '💬', '📷', '📞', '🗺️', '🎬', '🎵',
+            '📝', '💳', '🔍', '⭐', '🔒', '🚀', '❤️', '🏠'
+        ];
+
+        const BG_COLORS = [
+            '#2563EB', '#4F46E5', '#059669', '#D97706',
+            '#E11D48', '#7C3AED', '#0F172A', '#FFFFFF'
+        ];
+
+        const state = {
+            launchMode: 'app',
+            targetPackage: 'com.kakao.talk',
+            targetUrl: 'https://m.naver.com',
+            browserPackage: 'com.sec.android.app.sbrowser',
+            appLabel: '•',
+            iconMode: 'emoji',
+            selectedEmoji: '⚡',
+            uploadedImageElement: null,
+            bgColor: '#2563EB',
+            iconScale: 72,
+            slotId: 'slot1'
+        };
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const container = document.getElementById('toastContainer');
+            const textEl = document.getElementById('toastMessage');
+            textEl.textContent = msg;
+            container.classList.remove('opacity-0', 'translate-y-3');
+            container.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', 'translate-y-3');
+            }, 3400);
+        }
+
+        // =========================================================================
+        // 2. 아이콘 캔버스 렌더링 (192x192 PNG 생성)
+        // =========================================================================
+        function renderIconCanvas() {
+            const canvas = document.getElementById('iconCanvas');
+            const ctx = canvas.getContext('2d');
+            const size = 192;
+
+            ctx.clearRect(0, 0, size, size);
+            ctx.fillStyle = state.bgColor;
+            ctx.fillRect(0, 0, size, size);
+
+            const scaleRatio = state.iconScale / 100;
+            const drawSize = size * scaleRatio;
+            const offset = (size - drawSize) / 2;
+
+            if (state.iconMode === 'image' && state.uploadedImageElement) {
+                const img = state.uploadedImageElement;
+                const minSide = Math.min(img.width, img.height);
+                const sx = (img.width - minSide) / 2;
+                const sy = (img.height - minSide) / 2;
+                ctx.drawImage(img, sx, sy, minSide, minSide, offset, offset, drawSize, drawSize);
+            } else {
+                ctx.font = `${Math.round(size * scaleRatio * 0.78)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(state.selectedEmoji, size / 2, size / 2 + 4);
+            }
+
+            const dataUrl = canvas.toDataURL('image/png');
+            document.getElementById('edgePreviewIconImg').src = dataUrl;
+            document.getElementById('edgePreviewLabel').textContent = state.appLabel || '•';
+            document.getElementById('previewAppLabelText').textContent = state.appLabel || '•';
+
+            const badgeEl = document.getElementById('previewModeBadge');
+            const targetTextEl = document.getElementById('previewTargetPkgText');
+            if (state.launchMode === 'url') {
+                badgeEl.textContent = '삼성 인터넷 웹페이지 모드';
+                targetTextEl.textContent = `🌐 ${state.targetUrl || 'URL 미입력'}`;
+            } else {
+                badgeEl.textContent = '앱 실행 모드 미리보기';
+                targetTextEl.textContent = `→ ${state.targetPackage || '패키지 미입력'}`;
+            }
+        }
+
+        function getCanvasPngBytes() {
+            return new Promise((resolve) => {
+                const canvas = document.getElementById('iconCanvas');
+                canvas.toBlob(async (blob) => {
+                    const buf = await blob.arrayBuffer();
+                    resolve(new Uint8Array(buf));
+                }, 'image/png');
+            });
+        }
+
+        // =========================================================================
+        // 3. 바이너리 유틸리티 (ULEB128, SLEB128, UTF-16LE, CRC32, Adler32)
+        // =========================================================================
+        class ByteWriter {
+            constructor(initialCapacity = 4096) {
+                this.buf = new Uint8Array(initialCapacity);
+                this.view = new DataView(this.buf.buffer);
+                this.pos = 0;
+            }
+            ensure(extra) {
+                if (this.pos + extra <= this.buf.length) return;
+                let nextCap = this.buf.length * 2;
+                while (nextCap < this.pos + extra) nextCap *= 2;
+                const next = new Uint8Array(nextCap);
+                next.set(this.buf.subarray(0, this.pos));
+                this.buf = next;
+                this.view = new DataView(this.buf.buffer);
+            }
+            u8(v) { this.ensure(1); this.buf[this.pos++] = v & 0xff; }
+            u16(v) { this.ensure(2); this.view.setUint16(this.pos, v, true); this.pos += 2; }
+            u32(v) { this.ensure(4); this.view.setUint32(this.pos, v >>> 0, true); this.pos += 4; }
+            u64(v) {
+                this.ensure(8);
+                this.view.setUint32(this.pos, v >>> 0, true);
+                this.view.setUint32(this.pos + 4, Math.floor(v / 0x100000000) >>> 0, true);
+                this.pos += 8;
+            }
+            bytes(arr) {
+                this.ensure(arr.length);
+                this.buf.set(arr, this.pos);
+                this.pos += arr.length;
+            }
+            zeros(count) {
+                this.ensure(count);
+                this.buf.fill(0, this.pos, this.pos + count);
+                this.pos += count;
+            }
+            align(boundary) {
+                const rem = this.pos % boundary;
+                if (rem !== 0) this.zeros(boundary - rem);
+            }
+            uleb128(v) {
+                do {
+                    let b = v & 0x7f;
+                    v >>>= 7;
+                    if (v !== 0) b |= 0x80;
+                    this.u8(b);
+                } while (v !== 0);
+            }
+            sleb128(v) {
+                let more = true;
+                while (more) {
+                    let b = v & 0x7f;
+                    v >>= 7;
+                    if ((v === 0 && (b & 0x40) === 0) || (v === -1 && (b & 0x40) !== 0)) {
+                        more = false;
+                    } else {
+                        b |= 0x80;
+                    }
+                    this.u8(b);
+                }
+            }
+            toUint8Array() {
+                return this.buf.slice(0, this.pos);
+            }
+        }
+
+        function concatBytes(...arrays) {
+            const total = arrays.reduce((acc, a) => acc + a.length, 0);
+            const out = new Uint8Array(total);
+            let offset = 0;
+            for (const a of arrays) {
+                out.set(a, offset);
+                offset += a.length;
+            }
+            return out;
+        }
+
+        function encodeUtf16Le(str) {
+            const out = new Uint8Array(str.length * 2);
+            const view = new DataView(out.buffer);
+            for (let i = 0; i < str.length; i++) {
+                view.setUint16(i * 2, str.charCodeAt(i), true);
+            }
+            return out;
+        }
+
+        function encodeMutf8(str) {
+            const bytes = [];
+            for (let i = 0; i < str.length; i++) {
+                const c = str.charCodeAt(i);
+                if (c !== 0 && c <= 0x7f) {
+                    bytes.push(c);
+                } else if (c <= 0x7ff) {
+                    bytes.push(0xc0 | ((c >> 6) & 0x1f));
+                    bytes.push(0x80 | (c & 0x3f));
+                } else {
+                    bytes.push(0xe0 | ((c >> 12) & 0x0f));
+                    bytes.push(0x80 | ((c >> 6) & 0x3f));
+                    bytes.push(0x80 | (c & 0x3f));
+                }
+            }
+            return new Uint8Array(bytes);
+        }
+
+        const CRC32_TABLE = (() => {
+            const table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                table[i] = c >>> 0;
+            }
+            return table;
+        })();
+
+        function crc32(data) {
+            let crc = 0xffffffff;
+            for (let i = 0; i < data.length; i++) {
+                crc = CRC32_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+            }
+            return (crc ^ 0xffffffff) >>> 0;
+        }
+
+        function adler32(data, startOffset = 0) {
+            let a = 1, b = 0;
+            const MOD = 65521;
+            for (let i = startOffset; i < data.length; i++) {
+                a = (a + data[i]) % MOD;
+                b = (b + a) % MOD;
+            }
+            return ((b << 16) | a) >>> 0;
+        }
+
+        async function sha1(data) {
+            const hash = await crypto.subtle.digest('SHA-1', data);
+            return new Uint8Array(hash);
+        }
+
+        async function sha256(data) {
+            const hash = await crypto.subtle.digest('SHA-256', data);
+            return new Uint8Array(hash);
+        }
+
+        function uint8ToBase64(bytes) {
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
+        }
+
+        // =========================================================================
+        // 4. Dalvik 실행 파일 (classes.dex) 동적 생성기
+        // =========================================================================
+        async function buildClassesDex(launchConfig) {
+            const isUrlMode = launchConfig.mode === 'url';
+            const hasBrowserPkg = isUrlMode && Boolean(launchConfig.browserPackage);
+
+            const rawStrings = [
+                '<init>',
+                'I',
+                'L',
+                'LI',
+                'LL',
+                'Landroid/app/Activity;',
+                'Landroid/content/Intent;',
+                'Landroid/os/Bundle;',
+                'Lcom/edgelauncher/LauncherActivity;',
+                'Ljava/lang/String;',
+                'V',
+                'VL',
+                'addFlags',
+                'finish',
+                'onCreate',
+                'startActivity'
+            ];
+
+            if (isUrlMode) {
+                rawStrings.push(
+                    'VLL',
+                    'Landroid/net/Uri;',
+                    'android.intent.action.VIEW',
+                    'parse',
+                    launchConfig.targetUrl
+                );
+                if (hasBrowserPkg) {
+                    rawStrings.push('setPackage', launchConfig.browserPackage);
+                }
+            } else {
+                rawStrings.push(
+                    'Landroid/content/pm/PackageManager;',
+                    'getLaunchIntentForPackage',
+                    'getPackageManager',
+                    launchConfig.targetPackage
+                );
+            }
+
+            const strings = Array.from(new Set(rawStrings)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+            const strIdx = (s) => strings.indexOf(s);
+
+            const typeDescriptors = [
+                'I',
+                'Landroid/app/Activity;',
+                'Landroid/content/Intent;',
+                'Landroid/os/Bundle;',
+                'Lcom/edgelauncher/LauncherActivity;',
+                'Ljava/lang/String;',
+                'V',
+                isUrlMode ? 'Landroid/net/Uri;' : 'Landroid/content/pm/PackageManager;'
+            ].sort((a, b) => strIdx(a) - strIdx(b));
+            const typeIdx = (t) => typeDescriptors.indexOf(t);
+
+            const protos = [
+                { shorty: 'V', ret: 'V', params: [] },
+                { shorty: 'LI', ret: 'Landroid/content/Intent;', params: ['I'] },
+                { shorty: 'VL', ret: 'V', params: ['Landroid/content/Intent;'] },
+                { shorty: 'VL', ret: 'V', params: ['Landroid/os/Bundle;'] }
+            ];
+
+            if (isUrlMode) {
+                protos.push(
+                    { shorty: 'LL', ret: 'Landroid/net/Uri;', params: ['Ljava/lang/String;'] },
+                    { shorty: 'VLL', ret: 'V', params: ['Ljava/lang/String;', 'Landroid/net/Uri;'] }
+                );
+                if (hasBrowserPkg) {
+                    protos.push({ shorty: 'LL', ret: 'Landroid/content/Intent;', params: ['Ljava/lang/String;'] });
+                }
+            } else {
+                protos.push(
+                    { shorty: 'L', ret: 'Landroid/content/pm/PackageManager;', params: [] },
+                    { shorty: 'LL', ret: 'Landroid/content/Intent;', params: ['Ljava/lang/String;'] }
+                );
+            }
+
+            protos.sort((a, b) => {
+                if (typeIdx(a.ret) !== typeIdx(b.ret)) return typeIdx(a.ret) - typeIdx(b.ret);
+                const len = Math.min(a.params.length, b.params.length);
+                for (let i = 0; i < len; i++) {
+                    if (typeIdx(a.params[i]) !== typeIdx(b.params[i])) {
+                        return typeIdx(a.params[i]) - typeIdx(b.params[i]);
+                    }
+                }
+                return a.params.length - b.params.length;
+            });
+
+            const protoIdx = (ret, params) => protos.findIndex(
+                (p) => p.ret === ret && p.params.length === params.length && p.params.every((x, i) => x === params[i])
+            );
+
+            const methods = [
+                { cls: 'Landroid/app/Activity;', name: '<init>', ret: 'V', params: [] },
+                { cls: 'Landroid/app/Activity;', name: 'finish', ret: 'V', params: [] },
+                { cls: 'Landroid/app/Activity;', name: 'onCreate', ret: 'V', params: ['Landroid/os/Bundle;'] },
+                { cls: 'Landroid/app/Activity;', name: 'startActivity', ret: 'V', params: ['Landroid/content/Intent;'] },
+                { cls: 'Landroid/content/Intent;', name: 'addFlags', ret: 'Landroid/content/Intent;', params: ['I'] },
+                { cls: 'Lcom/edgelauncher/LauncherActivity;', name: '<init>', ret: 'V', params: [] },
+                { cls: 'Lcom/edgelauncher/LauncherActivity;', name: 'onCreate', ret: 'V', params: ['Landroid/os/Bundle;'] }
+            ];
+
+            if (isUrlMode) {
+                methods.push(
+                    { cls: 'Landroid/content/Intent;', name: '<init>', ret: 'V', params: ['Ljava/lang/String;', 'Landroid/net/Uri;'] },
+                    { cls: 'Landroid/net/Uri;', name: 'parse', ret: 'Landroid/net/Uri;', params: ['Ljava/lang/String;'] }
+                );
+                if (hasBrowserPkg) {
+                    methods.push({ cls: 'Landroid/content/Intent;', name: 'setPackage', ret: 'Landroid/content/Intent;', params: ['Ljava/lang/String;'] });
+                }
+            } else {
+                methods.push(
+                    { cls: 'Landroid/app/Activity;', name: 'getPackageManager', ret: 'Landroid/content/pm/PackageManager;', params: [] },
+                    { cls: 'Landroid/content/pm/PackageManager;', name: 'getLaunchIntentForPackage', ret: 'Landroid/content/Intent;', params: ['Ljava/lang/String;'] }
+                );
+            }
+
+            methods.sort((a, b) => {
+                if (typeIdx(a.cls) !== typeIdx(b.cls)) return typeIdx(a.cls) - typeIdx(b.cls);
+                if (strIdx(a.name) !== strIdx(b.name)) return strIdx(a.name) - strIdx(b.name);
+                return protoIdx(a.ret, a.params) - protoIdx(b.ret, b.params);
+            });
+
+            const methodIdx = (cls, name, ret, params) => methods.findIndex(
+                (m) => m.cls === cls && m.name === name && m.ret === ret &&
+                       m.params.length === params.length && m.params.every((x, i) => x === params[i])
+            );
+
+            const dataWriter = new ByteWriter(2048);
+            const HEADER_SIZE = 0x70;
+            const stringIdsOffset = HEADER_SIZE;
+            const typeIdsOffset = stringIdsOffset + strings.length * 4;
+            const protoIdsOffset = typeIdsOffset + typeDescriptors.length * 4;
+            const methodIdsOffset = protoIdsOffset + protos.length * 12;
+            const classDefsOffset = methodIdsOffset + methods.length * 8;
+            const dataOffset = classDefsOffset + 32;
+
+            const currentDataFileOffset = () => dataOffset + dataWriter.pos;
+
+            const typeListOffsets = new Map();
+            for (let i = 0; i < protos.length; i++) {
+                if (protos[i].params.length > 0) {
+                    dataWriter.align(4);
+                    typeListOffsets.set(i, currentDataFileOffset());
+                    dataWriter.u32(protos[i].params.length);
+                    for (const pType of protos[i].params) {
+                        dataWriter.u16(typeIdx(pType));
+                    }
+                }
+            }
+
+            dataWriter.align(4);
+            const initCodeOffset = currentDataFileOffset();
+            dataWriter.u16(1);
+            dataWriter.u16(1);
+            dataWriter.u16(1);
+            dataWriter.u16(0);
+            dataWriter.u32(0);
+            dataWriter.u32(4);
+            dataWriter.u16(0x1070);
+            dataWriter.u16(methodIdx('Landroid/app/Activity;', '<init>', 'V', []));
+            dataWriter.u16(0x0000);
+            dataWriter.u16(0x000e);
+
+            dataWriter.align(4);
+            const onCreateCodeOffset = currentDataFileOffset();
+
+            if (isUrlMode) {
+                const totalInsns = hasBrowserPkg ? 33 : 28;
+                const finishAddr = hasBrowserPkg ? 0x001d : 0x0018;
+
+                dataWriter.u16(5);
+                dataWriter.u16(2);
+                dataWriter.u16(3);
+                dataWriter.u16(1);
+                dataWriter.u32(0);
+                dataWriter.u32(totalInsns);
+
+                dataWriter.u16(0x206f);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'onCreate', 'V', ['Landroid/os/Bundle;']));
+                dataWriter.u16(0x0043);
+                dataWriter.u16(0x001a);
+                dataWriter.u16(strIdx(launchConfig.targetUrl));
+                dataWriter.u16(0x1071);
+                dataWriter.u16(methodIdx('Landroid/net/Uri;', 'parse', 'Landroid/net/Uri;', ['Ljava/lang/String;']));
+                dataWriter.u16(0x0000);
+                dataWriter.u16(0x000c);
+                dataWriter.u16(0x0122);
+                dataWriter.u16(typeIdx('Landroid/content/Intent;'));
+                dataWriter.u16(0x021a);
+                dataWriter.u16(strIdx('android.intent.action.VIEW'));
+                dataWriter.u16(0x3070);
+                dataWriter.u16(methodIdx('Landroid/content/Intent;', '<init>', 'V', ['Ljava/lang/String;', 'Landroid/net/Uri;']));
+                dataWriter.u16(0x0021);
+
+                if (hasBrowserPkg) {
+                    dataWriter.u16(0x001a);
+                    dataWriter.u16(strIdx(launchConfig.browserPackage));
+                    dataWriter.u16(0x206e);
+                    dataWriter.u16(methodIdx('Landroid/content/Intent;', 'setPackage', 'Landroid/content/Intent;', ['Ljava/lang/String;']));
+                    dataWriter.u16(0x0001);
+                }
+
+                dataWriter.u16(0x0015);
+                dataWriter.u16(0x1000);
+                dataWriter.u16(0x206e);
+                dataWriter.u16(methodIdx('Landroid/content/Intent;', 'addFlags', 'Landroid/content/Intent;', ['I']));
+                dataWriter.u16(0x0001);
+                dataWriter.u16(0x206e);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'startActivity', 'V', ['Landroid/content/Intent;']));
+                dataWriter.u16(0x0013);
+                dataWriter.u16(0x106e);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'finish', 'V', []));
+                dataWriter.u16(0x0003);
+                dataWriter.u16(0x000e);
+
+                if (totalInsns % 2 === 1) {
+                    dataWriter.u16(0x0000);
+                }
+
+                dataWriter.u32(0x0003);
+                dataWriter.u16(finishAddr - 0x0003);
+                dataWriter.u16(0x0001);
+                dataWriter.uleb128(1);
+                dataWriter.sleb128(0);
+                dataWriter.uleb128(finishAddr);
+            } else {
+                dataWriter.u16(4);
+                dataWriter.u16(2);
+                dataWriter.u16(2);
+                dataWriter.u16(1);
+                dataWriter.u32(0);
+                dataWriter.u32(27);
+
+                dataWriter.u16(0x206f);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'onCreate', 'V', ['Landroid/os/Bundle;']));
+                dataWriter.u16(0x0032);
+                dataWriter.u16(0x106e);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'getPackageManager', 'Landroid/content/pm/PackageManager;', []));
+                dataWriter.u16(0x0002);
+                dataWriter.u16(0x000c);
+                dataWriter.u16(0x011a);
+                dataWriter.u16(strIdx(launchConfig.targetPackage));
+                dataWriter.u16(0x206e);
+                dataWriter.u16(methodIdx('Landroid/content/pm/PackageManager;', 'getLaunchIntentForPackage', 'Landroid/content/Intent;', ['Ljava/lang/String;']));
+                dataWriter.u16(0x0010);
+                dataWriter.u16(0x000c);
+                dataWriter.u16(0x0038);
+                dataWriter.u16(0x000a);
+                dataWriter.u16(0x0115);
+                dataWriter.u16(0x1000);
+                dataWriter.u16(0x206e);
+                dataWriter.u16(methodIdx('Landroid/content/Intent;', 'addFlags', 'Landroid/content/Intent;', ['I']));
+                dataWriter.u16(0x0010);
+                dataWriter.u16(0x206e);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'startActivity', 'V', ['Landroid/content/Intent;']));
+                dataWriter.u16(0x0002);
+                dataWriter.u16(0x106e);
+                dataWriter.u16(methodIdx('Landroid/app/Activity;', 'finish', 'V', []));
+                dataWriter.u16(0x0002);
+                dataWriter.u16(0x000e);
+                dataWriter.u16(0x0000);
+
+                dataWriter.u32(0x0003);
+                dataWriter.u16(0x0014);
+                dataWriter.u16(0x0001);
+                dataWriter.uleb128(1);
+                dataWriter.sleb128(0);
+                dataWriter.uleb128(0x17);
+            }
+
+            const stringDataOffsets = [];
+            for (const s of strings) {
+                stringDataOffsets.push(currentDataFileOffset());
+                dataWriter.uleb128(s.length);
+                dataWriter.bytes(encodeMutf8(s));
+                dataWriter.u8(0x00);
+            }
+
+            const classDataOffset = currentDataFileOffset();
+            dataWriter.uleb128(0);
+            dataWriter.uleb128(0);
+            dataWriter.uleb128(1);
+            dataWriter.uleb128(1);
+
+            const initMIdx = methodIdx('Lcom/edgelauncher/LauncherActivity;', '<init>', 'V', []);
+            dataWriter.uleb128(initMIdx);
+            dataWriter.uleb128(0x10001);
+            dataWriter.uleb128(initCodeOffset);
+
+            const onCreateMIdx = methodIdx('Lcom/edgelauncher/LauncherActivity;', 'onCreate', 'V', ['Landroid/os/Bundle;']);
+            dataWriter.uleb128(onCreateMIdx);
+            dataWriter.uleb128(0x0004);
+            dataWriter.uleb128(onCreateCodeOffset);
+
+            dataWriter.align(4);
+            const mapListOffset = currentDataFileOffset();
+            const mapEntries = [
+                { type: 0x0000, size: 1, off: 0 },
+                { type: 0x0001, size: strings.length, off: stringIdsOffset },
+                { type: 0x0002, size: typeDescriptors.length, off: typeIdsOffset },
+                { type: 0x0003, size: protos.length, off: protoIdsOffset },
+                { type: 0x0005, size: methods.length, off: methodIdsOffset },
+                { type: 0x0006, size: 1, off: classDefsOffset },
+                { type: 0x1001, size: typeListOffsets.size, off: Array.from(typeListOffsets.values())[0] },
+                { type: 0x2001, size: 2, off: initCodeOffset },
+                { type: 0x2002, size: strings.length, off: stringDataOffsets[0] },
+                { type: 0x2000, size: 1, off: classDataOffset },
+                { type: 0x1000, size: 1, off: mapListOffset }
+            ];
+            dataWriter.u32(mapEntries.length);
+            for (const e of mapEntries) {
+                dataWriter.u16(e.type);
+                dataWriter.u16(0);
+                dataWriter.u32(e.size);
+                dataWriter.u32(e.off);
+            }
+
+            const dataBytes = dataWriter.toUint8Array();
+            const fileSize = dataOffset + dataBytes.length;
+
+            const dex = new ByteWriter(fileSize);
+            dex.bytes(new Uint8Array([0x64, 0x65, 0x78, 0x0a, 0x30, 0x33, 0x35, 0x00]));
+            dex.u32(0);
+            dex.zeros(20);
+            dex.u32(fileSize);
+            dex.u32(HEADER_SIZE);
+            dex.u32(0x12345678);
+            dex.u32(0);
+            dex.u32(0);
+            dex.u32(mapListOffset);
+            dex.u32(strings.length);
+            dex.u32(stringIdsOffset);
+            dex.u32(typeDescriptors.length);
+            dex.u32(typeIdsOffset);
+            dex.u32(protos.length);
+            dex.u32(protoIdsOffset);
+            dex.u32(0);
+            dex.u32(0);
+            dex.u32(methods.length);
+            dex.u32(methodIdsOffset);
+            dex.u32(1);
+            dex.u32(classDefsOffset);
+            dex.u32(dataBytes.length);
+            dex.u32(dataOffset);
+
+            for (const off of stringDataOffsets) dex.u32(off);
+            for (const t of typeDescriptors) dex.u32(strIdx(t));
+            for (let i = 0; i < protos.length; i++) {
+                dex.u32(strIdx(protos[i].shorty));
+                dex.u32(typeIdx(protos[i].ret));
+                dex.u32(typeListOffsets.get(i) || 0);
+            }
+            for (const m of methods) {
+                dex.u16(typeIdx(m.cls));
+                dex.u16(protoIdx(m.ret, m.params));
+                dex.u32(strIdx(m.name));
+            }
+            dex.u32(typeIdx('Lcom/edgelauncher/LauncherActivity;'));
+            dex.u32(0x0001);
+            dex.u32(typeIdx('Landroid/app/Activity;'));
+            dex.u32(0);
+            dex.u32(0xffffffff);
+            dex.u32(0);
+            dex.u32(classDataOffset);
+            dex.u32(0);
+            dex.bytes(dataBytes);
+
+            const dexBytes = dex.toUint8Array();
+            const sig = await sha1(dexBytes.subarray(0x20));
+            dexBytes.set(sig, 0x0c);
+            const csum = adler32(dexBytes, 0x0c);
+            new DataView(dexBytes.buffer).setUint32(0x08, csum, true);
+
+            return dexBytes;
+        }
+
+        // =========================================================================
+        // 5. 바이너리 AndroidManifest.xml (AXML) 동적 생성기
+        // =========================================================================
+        function buildStringPoolChunk(strings) {
+            const strData = new ByteWriter(1024);
+            const offsets = [];
+            for (const s of strings) {
+                offsets.push(strData.pos);
+                strData.u16(s.length);
+                strData.bytes(encodeUtf16Le(s));
+                strData.u16(0);
+            }
+            strData.align(4);
+            const encodedStrings = strData.toUint8Array();
+
+            const headerSize = 28;
+            const stringsStart = headerSize + strings.length * 4;
+            const totalSize = stringsStart + encodedStrings.length;
+
+            const chunk = new ByteWriter(totalSize);
+            chunk.u16(0x0001);
+            chunk.u16(headerSize);
+            chunk.u32(totalSize);
+            chunk.u32(strings.length);
+            chunk.u32(0);
+            chunk.u32(0);
+            chunk.u32(stringsStart);
+            chunk.u32(0);
+            for (const off of offsets) chunk.u32(off);
+            chunk.bytes(encodedStrings);
+            return chunk.toUint8Array();
+        }
+
+        function buildBinaryAndroidManifest(appPackageName) {
+            const attrDefs = [
+                { name: 'theme', resId: 0x01010000 },
+                { name: 'label', resId: 0x01010001 },
+                { name: 'icon', resId: 0x01010002 },
+                { name: 'name', resId: 0x01010003 },
+                { name: 'exported', resId: 0x01010010 },
+                { name: 'taskAffinity', resId: 0x01010012 },
+                { name: 'excludeFromRecents', resId: 0x01010017 },
+                { name: 'minSdkVersion', resId: 0x0101020c },
+                { name: 'versionCode', resId: 0x0101021b },
+                { name: 'versionName', resId: 0x0101021c },
+                { name: 'noHistory', resId: 0x0101022d },
+                { name: 'targetSdkVersion', resId: 0x01010270 }
+            ];
+
+            const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
+            const otherStrings = [
+                'android',
+                ANDROID_NS,
+                'manifest',
+                'package',
+                appPackageName,
+                '1.0',
+                'uses-sdk',
+                'uses-permission',
+                'android.permission.QUERY_ALL_PACKAGES',
+                'application',
+                'activity',
+                'com.edgelauncher.LauncherActivity',
+                '',
+                'intent-filter',
+                'action',
+                'android.intent.action.MAIN',
+                'category',
+                'android.intent.category.LAUNCHER',
+                'android.intent.category.DEFAULT'
+            ];
+
+            const allStrings = [...attrDefs.map((a) => a.name), ...otherStrings];
+            const sIdx = (s) => allStrings.indexOf(s);
+            const nsIdx = sIdx(ANDROID_NS);
+
+            const body = new ByteWriter(2048);
+            body.bytes(buildStringPoolChunk(allStrings));
+
+            const resMapSize = 8 + attrDefs.length * 4;
+            body.u16(0x0180);
+            body.u16(8);
+            body.u32(resMapSize);
+            for (const a of attrDefs) body.u32(a.resId);
+
+            body.u16(0x0100);
+            body.u16(16);
+            body.u32(24);
+            body.u32(1);
+            body.u32(0xffffffff);
+            body.u32(sIdx('android'));
+            body.u32(nsIdx);
+
+            const writeStartElement = (tagName, attrs) => {
+                const sortedAttrs = [...attrs].sort((a, b) => {
+                    const nsA = a.ns === -1 ? 0xffffffff : a.ns;
+                    const nsB = b.ns === -1 ? 0xffffffff : b.ns;
+                    if (nsA !== nsB) return nsA - nsB;
+                    return a.name - b.name;
+                });
+                const chunkSize = 36 + sortedAttrs.length * 20;
+                body.u16(0x0102);
+                body.u16(16);
+                body.u32(chunkSize);
+                body.u32(1);
+                body.u32(0xffffffff);
+                body.u32(0xffffffff);
+                body.u32(sIdx(tagName));
+                body.u16(20);
+                body.u16(20);
+                body.u16(sortedAttrs.length);
+                body.u16(0);
+                body.u16(0);
+                body.u16(0);
+                for (const attr of sortedAttrs) {
+                    body.u32(attr.ns === -1 ? 0xffffffff : attr.ns);
+                    body.u32(attr.name);
+                    body.u32(attr.rawValue !== undefined ? attr.rawValue : 0xffffffff);
+                    body.u16(8);
+                    body.u8(0);
+                    body.u8(attr.type);
+                    body.u32(attr.data >>> 0);
+                }
+            };
+
+            const writeEndElement = (tagName) => {
+                body.u16(0x0103);
+                body.u16(16);
+                body.u32(24);
+                body.u32(1);
+                body.u32(0xffffffff);
+                body.u32(0xffffffff);
+                body.u32(sIdx(tagName));
+            };
+
+            writeStartElement('manifest', [
+                { ns: nsIdx, name: sIdx('versionCode'), type: 0x10, data: 1 },
+                { ns: nsIdx, name: sIdx('versionName'), type: 0x03, data: sIdx('1.0'), rawValue: sIdx('1.0') },
+                { ns: -1, name: sIdx('package'), type: 0x03, data: sIdx(appPackageName), rawValue: sIdx(appPackageName) }
+            ]);
+
+            writeStartElement('uses-sdk', [
+                { ns: nsIdx, name: sIdx('minSdkVersion'), type: 0x10, data: 24 },
+                { ns: nsIdx, name: sIdx('targetSdkVersion'), type: 0x10, data: 28 }
+            ]);
+            writeEndElement('uses-sdk');
+
+            writeStartElement('uses-permission', [
+                { ns: nsIdx, name: sIdx('name'), type: 0x03, data: sIdx('android.permission.QUERY_ALL_PACKAGES'), rawValue: sIdx('android.permission.QUERY_ALL_PACKAGES') }
+            ]);
+            writeEndElement('uses-permission');
+
+            writeStartElement('application', [
+                { ns: nsIdx, name: sIdx('label'), type: 0x01, data: 0x7f030000 },
+                { ns: nsIdx, name: sIdx('icon'), type: 0x01, data: 0x7f020000 }
+            ]);
+
+            writeStartElement('activity', [
+                { ns: nsIdx, name: sIdx('theme'), type: 0x01, data: 0x01030010 },
+                { ns: nsIdx, name: sIdx('name'), type: 0x03, data: sIdx('com.edgelauncher.LauncherActivity'), rawValue: sIdx('com.edgelauncher.LauncherActivity') },
+                { ns: nsIdx, name: sIdx('exported'), type: 0x12, data: 0xffffffff },
+                { ns: nsIdx, name: sIdx('taskAffinity'), type: 0x03, data: sIdx(''), rawValue: sIdx('') },
+                { ns: nsIdx, name: sIdx('excludeFromRecents'), type: 0x12, data: 0xffffffff },
+                { ns: nsIdx, name: sIdx('noHistory'), type: 0x12, data: 0xffffffff }
+            ]);
+
+            writeStartElement('intent-filter', []);
+            writeStartElement('action', [
+                { ns: nsIdx, name: sIdx('name'), type: 0x03, data: sIdx('android.intent.action.MAIN'), rawValue: sIdx('android.intent.action.MAIN') }
+            ]);
+            writeEndElement('action');
+            writeStartElement('category', [
+                { ns: nsIdx, name: sIdx('name'), type: 0x03, data: sIdx('android.intent.category.LAUNCHER'), rawValue: sIdx('android.intent.category.LAUNCHER') }
+            ]);
+            writeEndElement('category');
+            writeStartElement('category', [
+                { ns: nsIdx, name: sIdx('name'), type: 0x03, data: sIdx('android.intent.category.DEFAULT'), rawValue: sIdx('android.intent.category.DEFAULT') }
+            ]);
+            writeEndElement('category');
+            writeEndElement('intent-filter');
+
+            writeEndElement('activity');
+            writeEndElement('application');
+            writeEndElement('manifest');
+
+            body.u16(0x0101);
+            body.u16(16);
+            body.u32(24);
+            body.u32(1);
+            body.u32(0xffffffff);
+            body.u32(sIdx('android'));
+            body.u32(nsIdx);
+
+            const bodyBytes = body.toUint8Array();
+            const totalSize = 8 + bodyBytes.length;
+
+            const out = new ByteWriter(totalSize);
+            out.u16(0x0003);
+            out.u16(8);
+            out.u32(totalSize);
+            out.bytes(bodyBytes);
+            return out.toUint8Array();
+        }
+
+        // =========================================================================
+        // 6. 리소스 테이블 (resources.arsc) 동적 생성기
+        // =========================================================================
+        function buildResourcesArsc(appPackageName, appLabel) {
+            const globalStrings = buildStringPoolChunk(['res/drawable/icon.png', appLabel]);
+            const typeStrings = buildStringPoolChunk(['attr', 'drawable', 'string']);
+            const keyStrings = buildStringPoolChunk(['icon', 'app_name']);
+
+            const buildTypeSpec = (typeId) => {
+                const w = new ByteWriter(20);
+                w.u16(0x0202);
+                w.u16(16);
+                w.u32(20);
+                w.u8(typeId);
+                w.u8(0);
+                w.u16(0);
+                w.u32(1);
+                w.u32(0);
+                return w.toUint8Array();
+            };
+
+            const buildTypeChunk = (typeId, keyIndex, globalStrIndex) => {
+                const headerSize = 84;
+                const entryOffsetArraySize = 4;
+                const entrySize = 16;
+                const totalSize = headerSize + entryOffsetArraySize + entrySize;
+
+                const w = new ByteWriter(totalSize);
+                w.u16(0x0201);
+                w.u16(headerSize);
+                w.u32(totalSize);
+                w.u8(typeId);
+                w.u8(0);
+                w.u16(0);
+                w.u32(1);
+                w.u32(headerSize + entryOffsetArraySize);
+                w.u32(64);
+                w.zeros(60);
+                w.u32(0);
+                w.u16(8);
+                w.u16(0);
+                w.u32(keyIndex);
+                w.u16(8);
+                w.u8(0);
+                w.u8(0x03);
+                w.u32(globalStrIndex);
+                return w.toUint8Array();
+            };
+
+            const drawableSpec = buildTypeSpec(2);
+            const drawableType = buildTypeChunk(2, 0, 0);
+            const stringSpec = buildTypeSpec(3);
+            const stringType = buildTypeChunk(3, 1, 1);
+
+            const pkgHeaderSize = 288;
+            const typeStringsOffset = pkgHeaderSize;
+            const keyStringsOffset = typeStringsOffset + typeStrings.length;
+            const pkgBody = concatBytes(typeStrings, keyStrings, drawableSpec, drawableType, stringSpec, stringType);
+            const pkgTotalSize = pkgHeaderSize + pkgBody.length;
+
+            const pkgChunk = new ByteWriter(pkgTotalSize);
+            pkgChunk.u16(0x0200);
+            pkgChunk.u16(pkgHeaderSize);
+            pkgChunk.u32(pkgTotalSize);
+            pkgChunk.u32(0x7f);
+            const pkgNameBytes = encodeUtf16Le(appPackageName.slice(0, 127));
+            pkgChunk.bytes(pkgNameBytes);
+            pkgChunk.zeros(256 - pkgNameBytes.length);
+            pkgChunk.u32(typeStringsOffset);
+            pkgChunk.u32(3);
+            pkgChunk.u32(keyStringsOffset);
+            pkgChunk.u32(2);
+            pkgChunk.u32(0);
+            pkgChunk.bytes(pkgBody);
+
+            const pkgChunkBytes = pkgChunk.toUint8Array();
+            const tableTotalSize = 12 + globalStrings.length + pkgChunkBytes.length;
+
+            const table = new ByteWriter(tableTotalSize);
+            table.u16(0x0002);
+            table.u16(12);
+            table.u32(tableTotalSize);
+            table.u32(1);
+            table.bytes(globalStrings);
+            table.bytes(pkgChunkBytes);
+            return table.toUint8Array();
+        }
+
+        // =========================================================================
+        // 7. ASN.1 DER 인코더, X.509 인증서 및 APK 서명 (v1 JAR + v2 APK Sig Block)
+        // =========================================================================
+        function derEncodeLength(len) {
+            if (len < 0x80) return new Uint8Array([len]);
+            if (len <= 0xff) return new Uint8Array([0x81, len]);
+            if (len <= 0xffff) return new Uint8Array([0x82, (len >> 8) & 0xff, len & 0xff]);
+            return new Uint8Array([0x83, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff]);
+        }
+
+        function derTag(tag, content) {
+            return concatBytes(new Uint8Array([tag]), derEncodeLength(content.length), content);
+        }
+
+        const derSeq = (...items) => derTag(0x30, concatBytes(...items));
+        const derSet = (...items) => derTag(0x31, concatBytes(...items));
+        const derOctet = (b) => derTag(0x04, b);
+        const derOid = (b) => derTag(0x06, new Uint8Array(b));
+        const derExplicit = (n, inner) => derTag(0xa0 | n, inner);
+        const derBitString = (b) => derTag(0x03, concatBytes(new Uint8Array([0x00]), b));
+        const derUtf8 = (s) => derTag(0x0c, new TextEncoder().encode(s));
+        const derUtcTime = (s) => derTag(0x17, new TextEncoder().encode(s));
+        function derInt(bytes) {
+            let arr = new Uint8Array(bytes);
+            let start = 0;
+            while (start < arr.length - 1 && arr[start] === 0 && (arr[start + 1] & 0x80) === 0) start++;
+            arr = arr.subarray(start);
+            if (arr[0] & 0x80) arr = concatBytes(new Uint8Array([0x00]), arr);
+            return derTag(0x02, arr);
+        }
+
+        const OID_RSA_ENCRYPTION = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+        const OID_SHA256_RSA = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0b];
+        const OID_SHA256 = [0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01];
+        const OID_CN = [0x55, 0x04, 0x03];
+        const OID_PKCS7_DATA = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x01];
+        const OID_PKCS7_SIGNED_DATA = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02];
+
+        async function getOrCreateSigningIdentity() {
+            const KEY_STORAGE = 'edge_apk_builder_rsa_jwk_v1';
+            let keyPair = null;
+
+            try {
+                const saved = localStorage.getItem(KEY_STORAGE);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    const privateKey = await crypto.subtle.importKey(
+                        'jwk', parsed.priv,
+                        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+                        true, ['sign']
+                    );
+                    const publicKey = await crypto.subtle.importKey(
+                        'jwk', parsed.pub,
+                        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+                        true, ['verify']
+                    );
+                    keyPair = { privateKey, publicKey };
+                }
+            } catch (e) {
+                keyPair = null;
+            }
+
+            if (!keyPair) {
+                keyPair = await crypto.subtle.generateKey(
+                    {
+                        name: 'RSASSA-PKCS1-v1_5',
+                        modulusLength: 2048,
+                        publicExponent: new Uint8Array([1, 0, 1]),
+                        hash: 'SHA-256'
+                    },
+                    true,
+                    ['sign', 'verify']
+                );
+                try {
+                    const priv = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
+                    const pub = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+                    localStorage.setItem(KEY_STORAGE, JSON.stringify({ priv, pub }));
+                } catch (e) {}
+            }
+
+            const spkiDer = new Uint8Array(await crypto.subtle.exportKey('spki', keyPair.publicKey));
+            const issuerDn = derSeq(derSet(derSeq(derOid(OID_CN), derUtf8('EdgeQuickLauncher'))));
+            const serialBytes = new Uint8Array([0x01, 0x20, 0x26, 0x12, 0x09]);
+            const sigAlg = derSeq(derOid(OID_SHA256_RSA), derTag(0x05, new Uint8Array(0)));
+
+            const tbsCert = derSeq(
+                derExplicit(0, derInt([0x02])),
+                derInt(serialBytes),
+                sigAlg,
+                issuerDn,
+                derSeq(derUtcTime('240101000000Z'), derUtcTime('491231235959Z')),
+                issuerDn,
+                spkiDer
+            );
+
+            const certSig = new Uint8Array(
+                await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keyPair.privateKey, tbsCert)
+            );
+            const certDer = derSeq(tbsCert, sigAlg, derBitString(certSig));
+
+            return {
+                privateKey: keyPair.privateKey,
+                publicKey: keyPair.publicKey,
+                spkiDer,
+                certDer,
+                issuerDn,
+                serialBytes
+            };
+        }
+
+        async function buildPkcs7SignatureBlock(identity, certSfBytes) {
+            const sigBytes = new Uint8Array(
+                await crypto.subtle.sign('RSASSA-PKCS1-v1_5', identity.privateKey, certSfBytes)
+            );
+            const sha256AlgId = derSeq(derOid(OID_SHA256), derTag(0x05, new Uint8Array(0)));
+            const rsaAlgId = derSeq(derOid(OID_RSA_ENCRYPTION), derTag(0x05, new Uint8Array(0)));
+
+            const signerInfo = derSeq(
+                derInt([0x01]),
+                derSeq(identity.issuerDn, derInt(identity.serialBytes)),
+                sha256AlgId,
+                rsaAlgId,
+                derOctet(sigBytes)
+            );
+
+            const signedData = derSeq(
+                derInt([0x01]),
+                derSet(sha256AlgId),
+                derSeq(derOid(OID_PKCS7_DATA)),
+                derExplicit(0, identity.certDer),
+                derSet(signerInfo)
+            );
+
+            return derSeq(
+                derOid(OID_PKCS7_SIGNED_DATA),
+                derExplicit(0, signedData)
+            );
+        }
+
+        function buildAlignedZip(entries) {
+            const encoder = new TextEncoder();
+            const localWriter = new ByteWriter(16384);
+            const cdWriter = new ByteWriter(2048);
+
+            for (const entry of entries) {
+                const nameBytes = encoder.encode(entry.name);
+                const data = entry.data;
+                const entryCrc = crc32(data);
+                const localHeaderOffset = localWriter.pos;
+
+                const baseHeaderLen = 30 + nameBytes.length;
+                const rem = (localHeaderOffset + baseHeaderLen) % 4;
+                const padLen = rem === 0 ? 0 : 4 - rem;
+
+                localWriter.u32(0x04034b50);
+                localWriter.u16(20);
+                localWriter.u16(0);
+                localWriter.u16(0);
+                localWriter.u16(0);
+                localWriter.u16(0x0021);
+                localWriter.u32(entryCrc);
+                localWriter.u32(data.length);
+                localWriter.u32(data.length);
+                localWriter.u16(nameBytes.length);
+                localWriter.u16(padLen);
+                localWriter.bytes(nameBytes);
+                if (padLen > 0) localWriter.zeros(padLen);
+                localWriter.bytes(data);
+
+                cdWriter.u32(0x02014b50);
+                cdWriter.u16(20);
+                cdWriter.u16(20);
+                cdWriter.u16(0);
+                cdWriter.u16(0);
+                cdWriter.u16(0);
+                cdWriter.u16(0x0021);
+                cdWriter.u32(entryCrc);
+                cdWriter.u32(data.length);
+                cdWriter.u32(data.length);
+                cdWriter.u16(nameBytes.length);
+                cdWriter.u16(0);
+                cdWriter.u16(0);
+                cdWriter.u16(0);
+                cdWriter.u16(0);
+                cdWriter.u32(0);
+                cdWriter.u32(localHeaderOffset);
+                cdWriter.bytes(nameBytes);
+            }
+
+            const section1 = localWriter.toUint8Array();
+            const section3 = cdWriter.toUint8Array();
+
+            const eocd = new ByteWriter(22);
+            eocd.u32(0x06054b50);
+            eocd.u16(0);
+            eocd.u16(0);
+            eocd.u16(entries.length);
+            eocd.u16(entries.length);
+            eocd.u32(section3.length);
+            eocd.u32(section1.length);
+            eocd.u16(0);
+
+            return {
+                section1,
+                section3,
+                eocd: eocd.toUint8Array()
+            };
+        }
+
+        async function signApkWithV2(zipParts, identity) {
+            const { section1, section3, eocd } = zipParts;
+            const CHUNK_SIZE = 1048576;
+            const chunkDigests = [];
+
+            const processSectionChunks = async (secBytes) => {
+                const count = Math.max(1, Math.ceil(secBytes.length / CHUNK_SIZE));
+                for (let i = 0; i < count; i++) {
+                    const start = i * CHUNK_SIZE;
+                    const end = Math.min(secBytes.length, start + CHUNK_SIZE);
+                    const slice = secBytes.subarray(start, end);
+                    const header = new ByteWriter(5);
+                    header.u8(0xa5);
+                    header.u32(slice.length);
+                    const d = await sha256(concatBytes(header.toUint8Array(), slice));
+                    chunkDigests.push(d);
+                }
+            };
+
+            await processSectionChunks(section1);
+            await processSectionChunks(section3);
+            await processSectionChunks(eocd);
+
+            const topWriter = new ByteWriter(5 + chunkDigests.length * 32);
+            topWriter.u8(0x5a);
+            topWriter.u32(chunkDigests.length);
+            for (const cd of chunkDigests) topWriter.bytes(cd);
+            const contentDigest = await sha256(topWriter.toUint8Array());
+
+            const lenPrefixed = (bytes) => {
+                const w = new ByteWriter(4 + bytes.length);
+                w.u32(bytes.length);
+                w.bytes(bytes);
+                return w.toUint8Array();
+            };
+
+            const SIG_ALG_RSASSA_PKCS1_V1_5_SHA256 = 0x0103;
+
+            const digestItem = new ByteWriter(8 + contentDigest.length);
+            digestItem.u32(SIG_ALG_RSASSA_PKCS1_V1_5_SHA256);
+            digestItem.u32(contentDigest.length);
+            digestItem.bytes(contentDigest);
+            const digestsSeq = lenPrefixed(lenPrefixed(digestItem.toUint8Array()));
+
+            const certsSeq = lenPrefixed(lenPrefixed(identity.certDer));
+            const addAttrs = new Uint8Array(4);
+            const signedData = concatBytes(digestsSeq, certsSeq, addAttrs);
+
+            const rawSig = new Uint8Array(
+                await crypto.subtle.sign('RSASSA-PKCS1-v1_5', identity.privateKey, signedData)
+            );
+            const sigItem = new ByteWriter(8 + rawSig.length);
+            sigItem.u32(SIG_ALG_RSASSA_PKCS1_V1_5_SHA256);
+            sigItem.u32(rawSig.length);
+            sigItem.bytes(rawSig);
+            const signaturesSeq = lenPrefixed(lenPrefixed(sigItem.toUint8Array()));
+
+            const pubKeyField = lenPrefixed(identity.spkiDer);
+            const signer = concatBytes(lenPrefixed(signedData), signaturesSeq, pubKeyField);
+            const signersSeq = lenPrefixed(lenPrefixed(signer));
+
+            const pairBody = new ByteWriter(4 + signersSeq.length);
+            pairBody.u32(0x7109871a);
+            pairBody.bytes(signersSeq);
+            const pairBodyBytes = pairBody.toUint8Array();
+
+            const pairWriter = new ByteWriter(8 + pairBodyBytes.length);
+            pairWriter.u64(pairBodyBytes.length);
+            pairWriter.bytes(pairBodyBytes);
+            const pairBytes = pairWriter.toUint8Array();
+
+            const rawBlockInnerLen = pairBytes.length + 8 + 16;
+            const padNeeded = (8 - ((8 + rawBlockInnerLen) % 8)) % 8;
+            const sizeOfBlockValue = rawBlockInnerLen + padNeeded;
+
+            const signingBlock = new ByteWriter(8 + sizeOfBlockValue);
+            signingBlock.u64(sizeOfBlockValue);
+            signingBlock.bytes(pairBytes);
+            if (padNeeded > 0) signingBlock.zeros(padNeeded);
+            signingBlock.u64(sizeOfBlockValue);
+            signingBlock.bytes(new TextEncoder().encode('APK Sig Block 42'));
+
+            const signingBlockBytes = signingBlock.toUint8Array();
+
+            const updatedEocd = new Uint8Array(eocd);
+            new DataView(updatedEocd.buffer).setUint32(
+                16,
+                section1.length + signingBlockBytes.length,
+                true
+            );
+
+            return concatBytes(section1, signingBlockBytes, section3, updatedEocd);
+        }
+
+        // =========================================================================
+        // 8. 전체 APK 조립 및 다운로드 파이프라인
+        // =========================================================================
+        function normalizeUrl(rawUrl) {
+            const trimmed = rawUrl.trim();
+            if (!trimmed) return '';
+            if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+                return `https://${trimmed}`;
+            }
+            return trimmed;
+        }
+
+        async function generateAndDownloadApk() {
+            const appLabel = document.getElementById('inputAppLabel').value.trim() || '•';
+            const slotChoice = document.getElementById('selectSlotId').value;
+
+            let launchConfig = null;
+            let fileTag = 'app';
+
+            if (state.launchMode === 'url') {
+                const rawUrl = document.getElementById('inputTargetUrl').value;
+                const normalizedUrl = normalizeUrl(rawUrl);
+                if (!normalizedUrl || !normalizedUrl.includes('.')) {
+                    showToast('올바른 웹페이지 주소(예: https://m.naver.com)를 입력해 주세요.');
+                    return;
+                }
+                const browserPkg = document.getElementById('selectBrowserPkg').value;
+                launchConfig = {
+                    mode: 'url',
+                    targetUrl: normalizedUrl,
+                    browserPackage: browserPkg
+                };
+                try {
+                    fileTag = new URL(normalizedUrl).hostname.replace(/^www\.|^m\./, '').split('.')[0] || 'web';
+                } catch (e) {
+                    fileTag = 'web';
+                }
+            } else {
+                const targetPkg = document.getElementById('inputTargetPackage').value.trim();
+                if (!targetPkg || !targetPkg.includes('.')) {
+                    showToast('올바른 대상 앱 패키지명(예: com.kakao.talk)을 입력해 주세요.');
+                    return;
+                }
+                launchConfig = {
+                    mode: 'app',
+                    targetPackage: targetPkg
+                };
+                fileTag = targetPkg.split('.').pop() || 'app';
+            }
+
+            if (!window.crypto || !window.crypto.subtle) {
+                showToast('보안 환경(HTTPS 또는 GitHub Pages)에서 접속해야 APK 서명이 작동합니다.');
+                return;
+            }
+
+            const btn = document.getElementById('btnBuildAndDownloadApk');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>APK 바이너리 생성 및 서명 중...</span>';
+
+            try {
+                const uniqueSuffix = slotChoice === 'custom_ts'
+                    ? `app${Date.now().toString(36)}`
+                    : slotChoice;
+                const apkPackageName = `com.edgelauncher.custom.${uniqueSuffix}`;
+
+                const [dexBytes, iconPngBytes] = await Promise.all([
+                    buildClassesDex(launchConfig),
+                    getCanvasPngBytes()
+                ]);
+                const manifestBytes = buildBinaryAndroidManifest(apkPackageName);
+                const resourcesBytes = buildResourcesArsc(apkPackageName, appLabel);
+
+                const baseEntries = [
+                    { name: 'AndroidManifest.xml', data: manifestBytes },
+                    { name: 'classes.dex', data: dexBytes },
+                    { name: 'resources.arsc', data: resourcesBytes },
+                    { name: 'res/drawable/icon.png', data: iconPngBytes }
+                ];
+
+                const enc = new TextEncoder();
+                let manifestTxt = 'Manifest-Version: 1.0\r\nCreated-By: EdgeLauncherWebBuilder\r\n\r\n';
+                let certSfEntriesTxt = '';
+
+                for (const ent of baseEntries) {
+                    const digestB64 = uint8ToBase64(await sha256(ent.data));
+                    const sectionStr = `Name: ${ent.name}\r\nSHA-256-Digest: ${digestB64}\r\n\r\n`;
+                    manifestTxt += sectionStr;
+                    const secDigestB64 = uint8ToBase64(await sha256(enc.encode(sectionStr)));
+                    certSfEntriesTxt += `Name: ${ent.name}\r\nSHA-256-Digest: ${secDigestB64}\r\n\r\n`;
+                }
+
+                const manifestMfBytes = enc.encode(manifestTxt);
+                const mfDigestB64 = uint8ToBase64(await sha256(manifestMfBytes));
+                const certSfTxt = `Signature-Version: 1.0\r\nCreated-By: EdgeLauncherWebBuilder\r\nSHA-256-Digest-Manifest: ${mfDigestB64}\r\n\r\n${certSfEntriesTxt}`;
+                const certSfBytes = enc.encode(certSfTxt);
+
+                const identity = await getOrCreateSigningIdentity();
+                const certRsaBytes = await buildPkcs7SignatureBlock(identity, certSfBytes);
+
+                const allEntries = [
+                    ...baseEntries,
+                    { name: 'META-INF/MANIFEST.MF', data: manifestMfBytes },
+                    { name: 'META-INF/CERT.SF', data: certSfBytes },
+                    { name: 'META-INF/CERT.RSA', data: certRsaBytes }
+                ];
+
+                const zipParts = buildAlignedZip(allEntries);
+                const finalApkBytes = await signApkWithV2(zipParts, identity);
+
+                const blob = new Blob([finalApkBytes], { type: 'application/vnd.android.package-archive' });
+                const url = URL.createObjectURL(blob);
+                const fileName = `EdgeLauncher_${fileTag}_${uniqueSuffix}.apk`;
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+                if (window.self !== window.top) {
+                    showToast('미리보기 창에서는 다운로드가 제한됩니다. GitHub Pages나 단독 브라우저에서 열어주세요!');
+                } else {
+                    showToast(`'${fileName}' 다운로드 시작! 내 파일 → 다운로드 폴더에서 설치해 주세요.`);
+                }
+            } catch (err) {
+                console.error('APK 생성 오류:', err);
+                showToast(`APK 생성 중 오류가 발생했습니다: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        // =========================================================================
+        // 9. UI 초기화 및 이벤트 바인딩
+        // =========================================================================
+        function switchLaunchMode(mode) {
+            state.launchMode = mode;
+            const tabApp = document.getElementById('tabModeApp');
+            const tabUrl = document.getElementById('tabModeUrl');
+            const panelApp = document.getElementById('panelModeApp');
+            const panelUrl = document.getElementById('panelModeUrl');
+
+            const activeClasses = ['bg-white', 'dark:bg-slate-900', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm', 'font-bold'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-300', 'font-semibold'];
+
+            if (mode === 'url') {
+                tabUrl.classList.add(...activeClasses);
+                tabUrl.classList.remove(...inactiveClasses);
+                tabApp.classList.remove(...activeClasses);
+                tabApp.classList.add(...inactiveClasses);
+                panelUrl.classList.remove('hidden');
+                panelApp.classList.add('hidden');
+            } else {
+                tabApp.classList.add(...activeClasses);
+                tabApp.classList.remove(...inactiveClasses);
+                tabUrl.classList.remove(...activeClasses);
+                tabUrl.classList.add(...inactiveClasses);
+                panelApp.classList.remove('hidden');
+                panelUrl.classList.add('hidden');
+            }
+            renderIconCanvas();
+        }
+
+        function renderPopularApps(filter = '') {
+            const grid = document.getElementById('popularAppsGrid');
+            grid.innerHTML = '';
+            const q = filter.trim().toLowerCase();
+
+            const filtered = POPULAR_APPS.filter(
+                (app) => app.name.toLowerCase().includes(q) || app.pkg.toLowerCase().includes(q)
+            );
+
+            filtered.forEach((app) => {
+                const isSelected = state.targetPackage === app.pkg;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 ${
+                    isSelected
+                        ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-semibold'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-base shrink-0">${app.emoji}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs truncate">${app.name}</p>
+                        <p class="text-[10px] font-mono text-slate-400 truncate">${app.pkg}</p>
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    state.targetPackage = app.pkg;
+                    document.getElementById('inputTargetPackage').value = app.pkg;
+                    renderPopularApps(document.getElementById('inputAppSearch').value);
+                    renderIconCanvas();
+                });
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderPopularSites() {
+            const grid = document.getElementById('popularSitesGrid');
+            grid.innerHTML = '';
+            POPULAR_SITES.forEach((site) => {
+                const isSelected = state.targetUrl === site.url;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3 py-2 rounded-xl border text-left transition flex items-center gap-2 ${
+                    isSelected
+                        ? 'border-blue-600 bg-blue-50/90 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-semibold'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-base shrink-0">${site.emoji}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs truncate">${site.name}</p>
+                        <p class="text-[10px] font-mono text-slate-400 truncate">${site.url.replace(/^https?:\/\//, '')}</p>
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    state.targetUrl = site.url;
+                    document.getElementById('inputTargetUrl').value = site.url;
+                    renderPopularSites();
+                    renderIconCanvas();
+                });
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderCustomizationControls() {
+            const emojiGrid = document.getElementById('emojiGrid');
+            emojiGrid.innerHTML = '';
+            EMOJI_PRESETS.forEach((emoji) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = state.iconMode === 'emoji' && state.selectedEmoji === emoji;
+                btn.className = `h-10 rounded-xl flex items-center justify-center text-lg border transition ${
+                    active
+                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+                btn.textContent = emoji;
+                btn.addEventListener('click', () => {
+                    state.iconMode = 'emoji';
+                    state.selectedEmoji = emoji;
+                    document.getElementById('uploadedImageBar').classList.add('hidden');
+                    document.getElementById('uploadedImageBar').classList.remove('flex');
+                    renderCustomizationControls();
+                    renderIconCanvas();
+                });
+                emojiGrid.appendChild(btn);
+            });
+
+            const bgGrid = document.getElementById('bgColorGrid');
+            bgGrid.innerHTML = '';
+            BG_COLORS.forEach((color) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = state.bgColor === color;
+                btn.className = `w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 transition-transform ${
+                    active ? 'scale-125 ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-slate-900' : 'hover:scale-110'
+                }`;
+                btn.style.backgroundColor = color;
+                btn.addEventListener('click', () => {
+                    state.bgColor = color;
+                    renderCustomizationControls();
+                    renderIconCanvas();
+                });
+                bgGrid.appendChild(btn);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // iframe 샌드박스 환경 여부 감지
+            try {
+                if (window.self !== window.top) {
+                    document.getElementById('iframeNoticeBanner').classList.remove('hidden');
+                }
+            } catch (e) {
+                document.getElementById('iframeNoticeBanner').classList.remove('hidden');
+            }
+
+            renderPopularApps();
+            renderPopularSites();
+            renderCustomizationControls();
+            renderIconCanvas();
+
+            // 모드 탭 전환
+            document.getElementById('tabModeApp').addEventListener('click', () => switchLaunchMode('app'));
+            document.getElementById('tabModeUrl').addEventListener('click', () => switchLaunchMode('url'));
+
+            // 앱 모드 입력
+            document.getElementById('inputAppSearch').addEventListener('input', (e) => {
+                renderPopularApps(e.target.value);
+            });
+            document.getElementById('inputTargetPackage').addEventListener('input', (e) => {
+                state.targetPackage = e.target.value.trim();
+                renderPopularApps(document.getElementById('inputAppSearch').value);
+                renderIconCanvas();
+            });
+
+            // URL 모드 입력
+            document.getElementById('inputTargetUrl').addEventListener('input', (e) => {
+                state.targetUrl = e.target.value.trim();
+                renderPopularSites();
+                renderIconCanvas();
+            });
+            document.getElementById('selectBrowserPkg').addEventListener('change', (e) => {
+                state.browserPackage = e.target.value;
+            });
+
+            // 라벨 입력 & 간편 기호 버튼
+            document.getElementById('inputAppLabel').addEventListener('input', (e) => {
+                state.appLabel = e.target.value;
+                renderIconCanvas();
+            });
+            document.querySelectorAll('.quick-label-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-quick-label');
+                    state.appLabel = val;
+                    document.getElementById('inputAppLabel').value = val;
+                    renderIconCanvas();
+                });
+            });
+
+            // 이미지 파일 업로드
+            document.getElementById('inputIconFile').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        state.iconMode = 'image';
+                        state.uploadedImageElement = img;
+                        state.iconScale = 100;
+                        document.getElementById('inputIconScale').value = 100;
+                        document.getElementById('scaleValueLabel').textContent = '100%';
+                        const bar = document.getElementById('uploadedImageBar');
+                        bar.classList.remove('hidden');
+                        bar.classList.add('flex');
+                        renderCustomizationControls();
+                        renderIconCanvas();
+                        showToast('업로드한 이미지가 APK 아이콘으로 적용되었습니다.');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            });
+
+            // 업로드 이미지 해제
+            document.getElementById('btnClearUploadedImage').addEventListener('click', () => {
+                state.iconMode = 'emoji';
+                state.uploadedImageElement = null;
+                state.iconScale = 72;
+                document.getElementById('inputIconScale').value = 72;
+                document.getElementById('scaleValueLabel').textContent = '72%';
+                const bar = document.getElementById('uploadedImageBar');
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+                renderCustomizationControls();
+                renderIconCanvas();
+            });
+
+            // 크기 슬라이더
+            document.getElementById('inputIconScale').addEventListener('input', (e) => {
+                state.iconScale = Number(e.target.value);
+                document.getElementById('scaleValueLabel').textContent = `${state.iconScale}%`;
+                renderIconCanvas();
+            });
+
+            // 슬롯 선택
+            document.getElementById('selectSlotId').addEventListener('change', (e) => {
+                state.slotId = e.target.value;
+            });
+
+            // 메인 APK 빌드 및 다운로드 버튼
+            document.getElementById('btnBuildAndDownloadApk').addEventListener('click', generateAndDownloadApk);
+
+            // 안내 모달 제어
+            const toggleModal = (id, show) => {
+                const el = document.getElementById(id);
+                if (show) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            };
+            document.getElementById('btnOpenInstallHelp').addEventListener('click', () => toggleModal('installHelpModal', true));
+            document.getElementById('btnCloseInstallHelp').addEventListener('click', () => toggleModal('installHelpModal', false));
+            document.getElementById('btnConfirmInstallHelp').addEventListener('click', () => toggleModal('installHelpModal', false));
+
+            document.getElementById('btnFindPkgHelp').addEventListener('click', () => toggleModal('pkgHelpModal', true));
+            document.getElementById('btnClosePkgHelp').addEventListener('click', () => toggleModal('pkgHelpModal', false));
+            document.getElementById('btnConfirmPkgHelp').addEventListener('click', () => toggleModal('pkgHelpModal', false));
+        });
+    </script>
+</body>
+</html>
